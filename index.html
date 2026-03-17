@@ -1,0 +1,1610 @@
+
+html_content = '''<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Porquinho.AI - Controle de Gastos</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --whatsapp-bg: #0b141a;
+            --whatsapp-header: #202c33;
+            --whatsapp-chat: #0b141a;
+            --message-in: #202c33;
+            --message-out: #005c4b;
+            --accent: #00a884;
+            --text-primary: #e9edef;
+            --text-secondary: #8696a0;
+            --pig-pink: #ff6b9d;
+            --pig-gradient: linear-gradient(135deg, #ff6b9d 0%, #c44569 100%);
+            --gold: #ffd700;
+            --new-month: #ff9500;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--whatsapp-bg);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 450px;
+            height: 100vh;
+            max-height: 900px;
+            background: var(--whatsapp-chat);
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            position: relative;
+        }
+
+        /* Header */
+        .header {
+            background: var(--whatsapp-header);
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            z-index: 10;
+        }
+
+        .avatar {
+            width: 45px;
+            height: 45px;
+            background: var(--pig-gradient);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+            overflow: hidden;
+            border: 2px solid rgba(255,255,255,0.2);
+            flex-shrink: 0;
+        }
+
+        .avatar:hover {
+            transform: scale(1.1);
+        }
+
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-3px); }
+        }
+
+        .header-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .header-title {
+            color: var(--text-primary);
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .header-status {
+            color: var(--accent);
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .online-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--accent);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Settings Button */
+        .settings-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        .settings-btn:hover {
+            background: rgba(255,255,255,0.1);
+            color: var(--text-primary);
+        }
+
+        /* Chat Area - CORRIGIDO PARA FUNDO TELA INTEIRA */
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            position: relative;
+            background-color: var(--whatsapp-chat);
+            background-image: var(--bg-image, none);
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: scroll;
+        }
+
+        /* Overlay para escurecer/fundir a imagem de fundo */
+        .chat-container::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(11, 20, 26, var(--bg-overlay-opacity, 0.7));
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .chat-container > * {
+            position: relative;
+            z-index: 1;
+        }
+
+        .date-separator {
+            text-align: center;
+            margin: 20px 0;
+            color: var(--text-secondary);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 12px 15px;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            position: relative;
+            animation: slideIn 0.3s ease-out;
+            font-size: 14.5px;
+            line-height: 1.4;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.in {
+            background: rgba(32, 44, 51, 0.95);
+            color: var(--text-primary);
+            margin-right: auto;
+            border-bottom-left-radius: 5px;
+            backdrop-filter: blur(10px);
+        }
+
+        .message.out {
+            background: rgba(0, 92, 75, 0.95);
+            color: white;
+            margin-left: auto;
+            border-bottom-right-radius: 5px;
+            backdrop-filter: blur(10px);
+        }
+
+        .message.info {
+            background: rgba(26, 42, 58, 0.95);
+            border: 1px solid rgba(0, 168, 132, 0.3);
+            margin: 20px auto;
+            max-width: 90%;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .message.warning {
+            background: rgba(58, 42, 26, 0.95);
+            border: 1px solid rgba(255, 193, 7, 0.3);
+            margin: 20px auto;
+            max-width: 90%;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .message.success {
+            background: rgba(26, 58, 42, 0.95);
+            border: 1px solid rgba(0, 255, 127, 0.3);
+            margin: 20px auto;
+            max-width: 90%;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .message.new-month {
+            background: rgba(42, 26, 58, 0.95);
+            border: 2px solid rgba(255, 149, 0, 0.5);
+            margin: 20px auto;
+            max-width: 90%;
+            border-radius: 20px;
+            animation: celebrate 1s ease-out;
+            backdrop-filter: blur(10px);
+        }
+
+        @keyframes celebrate {
+            0% { transform: scale(0.8); opacity: 0; }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .message-time {
+            font-size: 11px;
+            opacity: 0.7;
+            margin-top: 5px;
+            text-align: right;
+        }
+
+        .message-value {
+            font-size: 18px;
+            font-weight: 700;
+            margin: 5px 0;
+        }
+
+        .positive { color: #00a884; }
+        .negative { color: #ff6b6b; }
+        .gold { color: var(--gold); }
+        .new-month-color { color: var(--new-month); }
+
+        /* Tabela de Resumo */
+        .summary-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 13px;
+        }
+
+        .summary-table th {
+            background: rgba(0, 168, 132, 0.2);
+            padding: 8px;
+            text-align: left;
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .summary-table td {
+            padding: 8px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .summary-table tr:last-child td {
+            border-bottom: none;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .summary-table tr.highlight {
+            background: rgba(255, 215, 0, 0.1);
+        }
+
+        /* Input Area */
+        .input-container {
+            background: var(--whatsapp-header);
+            padding: 10px 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            position: relative;
+            z-index: 10;
+        }
+
+        .input-wrapper {
+            flex: 1;
+            background: #2a3942;
+            border-radius: 25px;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+        }
+
+        .message-input {
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-size: 15px;
+            width: 100%;
+            outline: none;
+        }
+
+        .message-input::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .send-btn {
+            width: 45px;
+            height: 45px;
+            background: var(--accent);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .send-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 5px 20px rgba(0, 168, 132, 0.4);
+        }
+
+        .send-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Quick Commands */
+        .quick-commands {
+            display: flex;
+            gap: 8px;
+            padding: 10px 15px;
+            background: var(--whatsapp-header);
+            overflow-x: auto;
+            border-top: 1px solid rgba(255,255,255,0.05);
+            position: relative;
+            z-index: 10;
+        }
+
+        .quick-btn {
+            background: rgba(0, 168, 132, 0.2);
+            border: 1px solid rgba(0, 168, 132, 0.3);
+            color: var(--accent);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.3s ease;
+        }
+
+        .quick-btn:hover {
+            background: rgba(0, 168, 132, 0.3);
+            transform: translateY(-2px);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.2);
+            border-radius: 3px;
+        }
+
+        /* Typing indicator */
+        .typing {
+            display: none;
+            padding: 15px;
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-style: italic;
+            background: var(--whatsapp-header);
+            position: relative;
+            z-index: 10;
+        }
+
+        .typing.active {
+            display: block;
+        }
+
+        /* Settings Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--whatsapp-header);
+            border-radius: 20px;
+            width: 90%;
+            max-width: 400px;
+            max-height: 80vh;
+            overflow-y: auto;
+            border: 1px solid rgba(255,255,255,0.1);
+            animation: modalSlideIn 0.3s ease-out;
+        }
+
+        @keyframes modalSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-header {
+            padding: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title {
+            color: var(--text-primary);
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 24px;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+        }
+
+        .modal-close:hover {
+            background: rgba(255,255,255,0.1);
+            color: var(--text-primary);
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .setting-section {
+            margin-bottom: 25px;
+        }
+
+        .setting-label {
+            color: var(--text-secondary);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        /* Avatar Options */
+        .avatar-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .avatar-option {
+            aspect-ratio: 1;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.3s ease;
+            background: rgba(255,255,255,0.1);
+        }
+
+        .avatar-option:hover {
+            transform: scale(1.1);
+            border-color: var(--accent);
+        }
+
+        .avatar-option.selected {
+            border-color: var(--accent);
+            box-shadow: 0 0 20px rgba(0, 168, 132, 0.5);
+        }
+
+        /* Background Options */
+        .bg-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .bg-option {
+            aspect-ratio: 16/9;
+            border-radius: 10px;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            background-size: cover;
+            background-position: center;
+        }
+
+        .bg-option:hover {
+            transform: scale(1.05);
+            border-color: var(--accent);
+        }
+
+        .bg-option.selected {
+            border-color: var(--accent);
+            box-shadow: 0 0 20px rgba(0, 168, 132, 0.5);
+        }
+
+        .bg-option .bg-name {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            font-size: 11px;
+            padding: 5px;
+            text-align: center;
+        }
+
+        /* Custom Upload */
+        .upload-area {
+            border: 2px dashed rgba(255,255,255,0.3);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+        }
+
+        .upload-area:hover {
+            border-color: var(--accent);
+            background: rgba(0, 168, 132, 0.1);
+        }
+
+        .upload-area input {
+            display: none;
+        }
+
+        .upload-icon {
+            font-size: 30px;
+            margin-bottom: 10px;
+        }
+
+        .upload-text {
+            color: var(--text-secondary);
+            font-size: 12px;
+        }
+
+        /* Opacity Slider */
+        .opacity-control {
+            margin-top: 15px;
+        }
+
+        .opacity-label {
+            display: flex;
+            justify-content: space-between;
+            color: var(--text-secondary);
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        .opacity-slider {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255,255,255,0.2);
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .opacity-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+        }
+
+        /* Responsivo */
+        @media (max-width: 450px) {
+            .app-container {
+                max-width: 100%;
+                max-height: 100vh;
+            }
+        }
+
+        /* Animação do porquinho */
+        .pig-savings {
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(135deg, rgba(255, 107, 157, 0.2) 0%, rgba(196, 69, 105, 0.2) 100%);
+            border-radius: 15px;
+            margin: 10px 0;
+            border: 1px solid rgba(255, 107, 157, 0.3);
+        }
+
+        .pig-icon {
+            font-size: 40px;
+            margin-bottom: 10px;
+            animation: shake 3s infinite;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-5deg); }
+            75% { transform: rotate(5deg); }
+        }
+
+        .savings-amount {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--pig-pink);
+            text-shadow: 0 0 20px rgba(255, 107, 157, 0.5);
+        }
+
+        .savings-label {
+            color: var(--text-secondary);
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        .accumulated-box {
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.2) 0%, rgba(255, 165, 0, 0.15) 100%);
+            border: 2px solid rgba(255, 215, 0, 0.4);
+            border-radius: 15px;
+            padding: 15px;
+            margin: 15px 0;
+            text-align: center;
+        }
+
+        .accumulated-title {
+            color: var(--gold);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        .accumulated-value {
+            color: var(--gold);
+            font-size: 24px;
+            font-weight: 700;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.3);
+        }
+
+        .month-badge {
+            display: inline-block;
+            background: rgba(0, 168, 132, 0.2);
+            color: var(--accent);
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            margin-bottom: 10px;
+        }
+
+        .closed-month {
+            background: rgba(255, 99, 71, 0.2);
+            color: #ff6347;
+            border: 1px solid rgba(255, 99, 71, 0.3);
+        }
+
+        .new-month-badge {
+            background: rgba(255, 149, 0, 0.3);
+            color: var(--new-month);
+            border: 1px solid rgba(255, 149, 0, 0.5);
+            animation: glow 2s infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 5px rgba(255, 149, 0, 0.5); }
+            50% { box-shadow: 0 0 20px rgba(255, 149, 0, 0.8); }
+        }
+
+        .auto-close-info {
+            background: rgba(0, 168, 132, 0.1);
+            border-left: 3px solid var(--accent);
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 0 10px 10px 0;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <div class="header">
+            <div class="avatar" id="avatarBtn" onclick="openSettings()" title="Clique para personalizar">
+                🐷
+            </div>
+            <div class="header-info">
+                <div class="header-title">Porquinho.AI</div>
+                <div class="header-status">
+                    <span class="online-dot"></span>
+                    <span id="currentMonthDisplay">Carregando...</span>
+                </div>
+            </div>
+            <button class="settings-btn" onclick="openSettings()" title="Personalizar">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M12 1v6m0 6v6m4.22-10.22l4.24-4.24M6.34 17.66l-4.24 4.24M23 12h-6m-6 0H1m20.24 4.24l-4.24-4.24M6.34 6.34L2.1 2.1"></path>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Chat -->
+        <div class="chat-container" id="chatContainer">
+            <div class="date-separator">Hoje</div>
+            
+            <div class="message in">
+                👋 Olá! Eu sou o <strong>Porquinho.AI</strong>!
+                <br><br>
+                💰 Me diga o que você gastou ou ganhou que eu guardo tudo seguro pra você!
+                <br><br>
+                <em>Exemplos:</em><br>
+                • "gastei 50 reais em almoço"<br>
+                • "ganhei 3000 de salário"<br>
+                • "paguei 120 conta de luz"
+                <div class="message-time">Agora</div>
+            </div>
+
+            <div class="message in">
+                🎨 <strong>Dica:</strong> Clique na minha foto ou no ícone de configurações para personalizar o app!<br><br>
+                📝 <strong>Comandos:</strong><br>
+                • "informação" - Ver saldo<br>
+                • "finalizar mês" - Fechar mês<br>
+                • "janeiro 2026" - Histórico<br>
+                • "limpar tudo" - Apagar dados
+                <div class="message-time">Agora</div>
+            </div>
+        </div>
+
+        <div class="typing" id="typingIndicator">
+            Porquinho.AI está digitando...
+        </div>
+
+        <!-- Quick Commands -->
+        <div class="quick-commands">
+            <button class="quick-btn" onclick="insertCommand('informação')">📊 Saldo</button>
+            <button class="quick-btn" onclick="insertCommand('finalizar mês')">🏁 Fechar Mês</button>
+            <button class="quick-btn" onclick="insertCommand('gastei ')">💸 Gasto</button>
+            <button class="quick-btn" onclick="insertCommand('ganhei ')">💰 Ganho</button>
+        </div>
+
+        <!-- Input -->
+        <div class="input-container">
+            <div class="input-wrapper">
+                <input type="text" class="message-input" id="messageInput" 
+                       placeholder="Digite uma mensagem..." 
+                       onkeypress="handleKeyPress(event)">
+            </div>
+            <button class="send-btn" onclick="sendMessage()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title">🎨 Personalizar</div>
+                <button class="modal-close" onclick="closeSettings()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <!-- Avatar Selection -->
+                <div class="setting-section">
+                    <label class="setting-label">🐷 Escolha seu Porquinho</label>
+                    <div class="avatar-grid" id="avatarGrid">
+                        <div class="avatar-option selected" data-avatar="🐷">🐷</div>
+                        <div class="avatar-option" data-avatar="🐽">🐽</div>
+                        <div class="avatar-option" data-avatar="🐖">🐖</div>
+                        <div class="avatar-option" data-avatar="🐗">🐗</div>
+                        <div class="avatar-option" data-avatar="🦔">🦔</div>
+                        <div class="avatar-option" data-avatar="🐢">🐢</div>
+                        <div class="avatar-option" data-avatar="🐙">🐙</div>
+                        <div class="avatar-option" data-avatar="🦊">🦊</div>
+                        <div class="avatar-option" data-avatar="🐼">🐼</div>
+                        <div class="avatar-option" data-avatar="🐨">🐨</div>
+                        <div class="avatar-option" data-avatar="🦁">🦁</div>
+                        <div class="avatar-option" data-avatar="🐯">🐯</div>
+                    </div>
+                    <div class="upload-area" onclick="document.getElementById('avatarUpload').click()">
+                        <input type="file" id="avatarUpload" accept="image/*" onchange="handleAvatarUpload(event)">
+                        <div class="upload-icon">📷</div>
+                        <div class="upload-text">Usar foto própria</div>
+                    </div>
+                </div>
+
+                <!-- Background Selection -->
+                <div class="setting-section">
+                    <label class="setting-label">🖼️ Fundo do Chat</label>
+                    <div class="bg-grid" id="bgGrid">
+                        <div class="bg-option selected" data-bg="none" style="background: linear-gradient(180deg, #0b141a 0%, #111b21 100%);">
+                            <div class="bg-name">Padrão</div>
+                        </div>
+                        <div class="bg-option" data-bg="https://images.unsplash.com/photo-1557683316-973673baf926?w=400" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                            <div class="bg-name">Gradiente Roxo</div>
+                        </div>
+                        <div class="bg-option" data-bg="https://images.unsplash.com/photo-1558591710-4b4a1ae0f04d?w=400" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                            <div class="bg-name">Rosa Suave</div>
+                        </div>
+                        <div class="bg-option" data-bg="https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=400" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                            <div class="bg-name">Azul Céu</div>
+                        </div>
+                        <div class="bg-option" data-bg="https://images.unsplash.com/photo-1557682250-33bd709cbe85?w=400" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+                            <div class="bg-name">Verde Água</div>
+                        </div>
+                        <div class="bg-option" data-bg="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);">
+                            <div class="bg-name">Pôr do Sol</div>
+                        </div>
+                    </div>
+                    <div class="upload-area" onclick="document.getElementById('bgUpload').click()">
+                        <input type="file" id="bgUpload" accept="image/*" onchange="handleBgUpload(event)">
+                        <div class="upload-icon">🖼️</div>
+                        <div class="upload-text">Usar imagem própria</div>
+                    </div>
+                    <div class="opacity-control">
+                        <div class="opacity-label">
+                            <span>Escurecer fundo</span>
+                            <span id="opacityValue">70%</span>
+                        </div>
+                        <input type="range" class="opacity-slider" id="opacitySlider" min="0" max="90" value="70" oninput="updateOpacity(this.value)">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Estado da aplicação
+        let transactions = JSON.parse(localStorage.getItem('porquinho_transactions')) || [];
+        let closedMonths = JSON.parse(localStorage.getItem('porquinho_closed_months')) || {};
+        let accumulatedBalance = parseFloat(localStorage.getItem('porquinho_accumulated_balance')) || 0;
+        let lastAccessMonth = localStorage.getItem('porquinho_last_access_month') || null;
+        
+        // Configurações personalizadas
+        let customSettings = JSON.parse(localStorage.getItem('porquinho_settings')) || {
+            avatar: '🐷',
+            background: 'none',
+            bgOpacity: 70
+        };
+        
+        let currentDate = new Date();
+        let currentMonth = currentDate.toLocaleString('pt-BR', { month: 'long', year: 'numeric' });
+        let currentMonthKey = getMonthKey(currentDate);
+
+        const chatContainer = document.getElementById('chatContainer');
+        const messageInput = document.getElementById('messageInput');
+        const typingIndicator = document.getElementById('typingIndicator');
+        const currentMonthDisplay = document.getElementById('currentMonthDisplay');
+        const avatarBtn = document.getElementById('avatarBtn');
+        const settingsModal = document.getElementById('settingsModal');
+
+        // Aplicar configurações salvas
+        function applySettings() {
+            // Avatar
+            if (customSettings.avatar) {
+                if (customSettings.avatar.startsWith('data:')) {
+                    avatarBtn.innerHTML = `<img src="${customSettings.avatar}" alt="avatar">`;
+                } else {
+                    avatarBtn.textContent = customSettings.avatar;
+                }
+            }
+            
+            // Background - CORRIGIDO PARA TELA INTEIRA
+            if (customSettings.background && customSettings.background !== 'none') {
+                chatContainer.style.setProperty('--bg-image', `url(${customSettings.background})`);
+                chatContainer.style.setProperty('--bg-overlay-opacity', (customSettings.bgOpacity || 70) / 100);
+            } else {
+                chatContainer.style.setProperty('--bg-image', 'none');
+                chatContainer.style.setProperty('--bg-overlay-opacity', '0');
+            }
+            
+            // Opacity slider
+            document.getElementById('opacitySlider').value = customSettings.bgOpacity || 70;
+            document.getElementById('opacityValue').textContent = (customSettings.bgOpacity || 70) + '%';
+        }
+
+        // Settings Modal
+        function openSettings() {
+            settingsModal.classList.add('active');
+            loadSettingsUI();
+        }
+
+        function closeSettings() {
+            settingsModal.classList.remove('active');
+        }
+
+        function loadSettingsUI() {
+            // Avatar selection
+            document.querySelectorAll('.avatar-option').forEach(opt => {
+                opt.classList.remove('selected');
+                if (opt.dataset.avatar === customSettings.avatar) {
+                    opt.classList.add('selected');
+                }
+            });
+            
+            // Background selection
+            document.querySelectorAll('.bg-option').forEach(opt => {
+                opt.classList.remove('selected');
+                if (opt.dataset.bg === customSettings.background) {
+                    opt.classList.add('selected');
+                }
+            });
+        }
+
+        // Avatar selection
+        document.querySelectorAll('.avatar-option').forEach(option => {
+            option.addEventListener('click', function() {
+                document.querySelectorAll('.avatar-option').forEach(o => o.classList.remove('selected'));
+                this.classList.add('selected');
+                
+                customSettings.avatar = this.dataset.avatar;
+                saveSettings();
+                applySettings();
+            });
+        });
+
+        // Background selection
+        document.querySelectorAll('.bg-option').forEach(option => {
+            option.addEventListener('click', function() {
+                document.querySelectorAll('.bg-option').forEach(o => o.classList.remove('selected'));
+                this.classList.add('selected');
+                
+                customSettings.background = this.dataset.bg;
+                saveSettings();
+                applySettings();
+            });
+        });
+
+        // Handle avatar upload
+        function handleAvatarUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    customSettings.avatar = e.target.result;
+                    saveSettings();
+                    applySettings();
+                    
+                    document.querySelectorAll('.avatar-option').forEach(o => o.classList.remove('selected'));
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Handle background upload
+        function handleBgUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    customSettings.background = e.target.result;
+                    saveSettings();
+                    applySettings();
+                    
+                    document.querySelectorAll('.bg-option').forEach(o => o.classList.remove('selected'));
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Update opacity
+        function updateOpacity(value) {
+            customSettings.bgOpacity = value;
+            document.getElementById('opacityValue').textContent = value + '%';
+            saveSettings();
+            applySettings();
+        }
+
+        function saveSettings() {
+            localStorage.setItem('porquinho_settings', JSON.stringify(customSettings));
+        }
+
+        // Verifica mudança de mês automática
+        function checkAutoMonthTransition() {
+            if (lastAccessMonth && lastAccessMonth !== currentMonthKey) {
+                const lastMonthName = parseMonthYearInput(lastAccessMonth);
+                
+                if (!closedMonths[lastAccessMonth]) {
+                    const lastMonthTrans = transactions.filter(t => t.monthKey === lastAccessMonth);
+                    const lastIncome = lastMonthTrans.filter(t => t.type === 'income').reduce((s, t) => s + t.value, 0);
+                    const lastExpense = lastMonthTrans.filter(t => t.type === 'expense').reduce((s, t) => s + t.value, 0);
+                    const lastBalance = lastIncome - lastExpense;
+                    
+                    accumulatedBalance += lastBalance;
+                    
+                    closedMonths[lastAccessMonth] = {
+                        closedAt: new Date().toISOString(),
+                        finalBalance: lastBalance,
+                        accumulatedAfter: accumulatedBalance,
+                        autoClosed: true
+                    };
+                    
+                    localStorage.setItem('porquinho_closed_months', JSON.stringify(closedMonths));
+                    localStorage.setItem('porquinho_accumulated_balance', accumulatedBalance);
+                    
+                    setTimeout(() => {
+                        showTyping();
+                        setTimeout(() => {
+                            hideTyping();
+                            const sign = lastBalance >= 0 ? '+' : '';
+                            const color = lastBalance >= 0 ? '#00a884' : '#ff6b6b';
+                            
+                            const messageDiv = document.createElement('div');
+                            messageDiv.className = 'message new-month';
+                            messageDiv.innerHTML = `
+                                <span class="month-badge new-month-badge">🎉 NOVO MÊS DETECTADO!</span><br><br>
+                                <strong>🤖 Fechei automaticamente ${lastMonthName}</strong><br><br>
+                                📊 Resultado de ${lastMonthName}: <span style="color: ${color}; font-weight: bold;">${sign}${formatCurrency(lastBalance)}</span><br>
+                                💰 Saldo acumulado agora: <span class="gold" style="font-weight: bold;">${formatCurrency(accumulatedBalance)}</span><br><br>
+                                ✨ <strong>Bem-vindo a ${currentMonth}!</strong><br>
+                                📝 Já pode começar a registrar seus gastos e ganhos!<br><br>
+                                <div class="auto-close-info">
+                                    💡 <em>O mês anterior foi fechado automaticamente porque você voltou em um novo mês. Use "finalizar mês" se quiser fechar manualmente no futuro!</em>
+                                </div>
+                                <div class="message-time">${getCurrentTime()}</div>
+                            `;
+                            chatContainer.appendChild(messageDiv);
+                            chatContainer.scrollTop = chatContainer.scrollHeight;
+                            playSound('success');
+                            updateMonthDisplay();
+                        }, 1500);
+                    }, 500);
+                }
+            }
+            
+            lastAccessMonth = currentMonthKey;
+            localStorage.setItem('porquinho_last_access_month', lastAccessMonth);
+        }
+
+        function updateMonthDisplay() {
+            const isClosed = closedMonths[currentMonthKey];
+            currentMonthDisplay.innerHTML = `${currentMonth} ${isClosed ? '🔒' : '✏️'}`;
+        }
+
+        function getMonthKey(date) {
+            return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        function parseMonthYear(text) {
+            const months = {
+                'janeiro': 0, 'fevereiro': 1, 'março': 2, 'marco': 2, 'abril': 3,
+                'maio': 4, 'junho': 5, 'julho': 6, 'agosto': 7,
+                'setembro': 8, 'outubro': 9, 'novembro': 10, 'dezembro': 11
+            };
+            
+            const regex = /(janeiro|fevereiro|mar[çc]o|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\s*(?:de)?\s*(\d{4})/i;
+            const match = text.match(regex);
+            
+            if (match) {
+                const month = months[match[1].toLowerCase()];
+                const year = parseInt(match[2]);
+                return { month, year, key: `${year}-${String(month + 1).padStart(2, '0')}`, name: `${match[1]} ${year}` };
+            }
+            return null;
+        }
+
+        // Sons
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playSound(type) {
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            if (type === 'send') {
+                oscillator.frequency.value = 800;
+                gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.1);
+            } else if (type === 'receive') {
+                oscillator.frequency.value = 600;
+                gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.15);
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.15);
+            } else if (type === 'coin') {
+                oscillator.frequency.value = 1200;
+                gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.1);
+            } else if (type === 'success') {
+                oscillator.frequency.value = 523;
+                gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                oscillator.start(audioContext.currentTime);
+                oscillator.frequency.setValueAtTime(659, audioContext.currentTime + 0.1);
+                oscillator.frequency.setValueAtTime(784, audioContext.currentTime + 0.2);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.4);
+                oscillator.stop(audioContext.currentTime + 0.4);
+            }
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        function insertCommand(text) {
+            messageInput.value = text;
+            messageInput.focus();
+        }
+
+        function getCurrentTime() {
+            return new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function addMessage(text, type = 'in') {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            messageDiv.innerHTML = text + `<div class="message-time">${getCurrentTime()}</div>`;
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function showTyping() {
+            typingIndicator.classList.add('active');
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function hideTyping() {
+            typingIndicator.classList.remove('active');
+        }
+
+        function extractValue(text) {
+            const match = text.match(/(\d+[.,]?\d*)/);
+            if (match) {
+                return parseFloat(match[0].replace('.', '').replace(',', '.'));
+            }
+            return null;
+        }
+
+        function formatCurrency(value) {
+            return new Intl.NumberFormat('pt-BR', {
+                style: 'currency',
+                currency: 'BRL'
+            }).format(value);
+        }
+
+        function saveTransaction(type, description, value) {
+            if (closedMonths[currentMonthKey]) {
+                return { error: 'month_closed' };
+            }
+
+            const transaction = {
+                id: Date.now(),
+                type: type,
+                description: description,
+                value: value,
+                date: new Date().toISOString(),
+                month: currentMonth,
+                monthKey: currentMonthKey
+            };
+            transactions.push(transaction);
+            localStorage.setItem('porquinho_transactions', JSON.stringify(transactions));
+            return { success: true };
+        }
+
+        function getMonthlySummary(monthKey = currentMonthKey) {
+            const monthTransactions = transactions.filter(t => t.monthKey === monthKey);
+            
+            const totalIncome = monthTransactions
+                .filter(t => t.type === 'income')
+                .reduce((sum, t) => sum + t.value, 0);
+            
+            const totalExpense = monthTransactions
+                .filter(t => t.type === 'expense')
+                .reduce((sum, t) => sum + t.value, 0);
+            
+            const monthBalance = totalIncome - totalExpense;
+            
+            let accumulatedUntilMonth = accumulatedBalance;
+            if (monthKey !== currentMonthKey) {
+                const allMonths = Object.keys(closedMonths).sort();
+                let tempAccumulated = 0;
+                for (let mk of allMonths) {
+                    if (mk <= monthKey) {
+                        const monthTrans = transactions.filter(t => t.monthKey === mk);
+                        const inc = monthTrans.filter(t => t.type === 'income').reduce((s, t) => s + t.value, 0);
+                        const exp = monthTrans.filter(t => t.type === 'expense').reduce((s, t) => s + t.value, 0);
+                        tempAccumulated += (inc - exp);
+                    }
+                }
+                accumulatedUntilMonth = tempAccumulated;
+            }
+
+            const expensesByCategory = {};
+            monthTransactions
+                .filter(t => t.type === 'expense')
+                .forEach(t => {
+                    const category = t.description || 'Outros';
+                    expensesByCategory[category] = (expensesByCategory[category] || 0) + t.value;
+                });
+
+            return {
+                totalIncome,
+                totalExpense,
+                monthBalance,
+                accumulatedBalance: accumulatedUntilMonth,
+                expensesByCategory,
+                transactionCount: monthTransactions.length,
+                isClosed: closedMonths[monthKey]
+            };
+        }
+
+        function generateSummaryTable(monthKey = currentMonthKey, isHistorical = false) {
+            const summary = getMonthlySummary(monthKey);
+            const monthName = isHistorical ? parseMonthYearInput(monthKey) : currentMonth;
+            
+            let statusBadge = summary.isClosed ? 
+                '<span class="month-badge closed-month">🔒 MÊS FECHADO</span>' : 
+                '<span class="month-badge">✏️ MÊS EM ANDAMENTO</span>';
+            
+            if (isHistorical) {
+                statusBadge = summary.isClosed ? 
+                    '<span class="month-badge closed-month">📅 HISTÓRICO - FECHADO</span>' : 
+                    '<span class="month-badge">📅 HISTÓRICO</span>';
+            }
+
+            let tableHTML = `
+                ${statusBadge}
+                <div class="pig-savings">
+                    <div class="pig-icon">${customSettings.avatar || '🐷'}</div>
+                    <div class="savings-amount">${formatCurrency(summary.monthBalance)}</div>
+                    <div class="savings-label">Resultado deste mês</div>
+                </div>
+                
+                <div class="accumulated-box">
+                    <div class="accumulated-title">💰 Saldo Acumulado Total</div>
+                    <div class="accumulated-value">${formatCurrency(summary.accumulatedBalance)}</div>
+                </div>
+                
+                <table class="summary-table">
+                    <tr>
+                        <th>Descrição</th>
+                        <th style="text-align: right;">Valor</th>
+                    </tr>
+                    <tr>
+                        <td>💰 Total Recebido</td>
+                        <td style="text-align: right; color: #00a884;">${formatCurrency(summary.totalIncome)}</td>
+                    </tr>
+                    <tr>
+                        <td>💸 Total Gasto</td>
+                        <td style="text-align: right; color: #ff6b6b;">${formatCurrency(summary.totalExpense)}</td>
+                    </tr>
+                    <tr class="highlight">
+                        <td>📊 Resultado do Mês</td>
+                        <td style="text-align: right; color: ${summary.monthBalance >= 0 ? '#00a884' : '#ff6b6b'};">${formatCurrency(summary.monthBalance)}</td>
+                    </tr>
+                    <tr style="background: rgba(255,215,0,0.1);">
+                        <td>🏆 Saldo Acumulado</td>
+                        <td style="text-align: right; color: #ffd700; font-weight: bold;">${formatCurrency(summary.accumulatedBalance)}</td>
+                    </tr>
+                </table>
+            `;
+
+            if (Object.keys(summary.expensesByCategory).length > 0) {
+                tableHTML += `<br><strong>📝 Principais Gastos:</strong><br>`;
+                const sortedExpenses = Object.entries(summary.expensesByCategory)
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 5);
+                
+                sortedExpenses.forEach(([desc, val]) => {
+                    tableHTML += `• ${desc}: ${formatCurrency(val)}<br>`;
+                });
+            }
+
+            return tableHTML;
+        }
+
+        function parseMonthYearInput(monthKey) {
+            const [year, month] = monthKey.split('-');
+            const date = new Date(year, month - 1);
+            return date.toLocaleString('pt-BR', { month: 'long', year: 'numeric' });
+        }
+
+        function finalizeMonth() {
+            if (closedMonths[currentMonthKey]) {
+                return { error: 'already_closed' };
+            }
+
+            const summary = getMonthlySummary(currentMonthKey);
+            const monthBalance = summary.monthBalance;
+            
+            accumulatedBalance += monthBalance;
+            
+            closedMonths[currentMonthKey] = {
+                closedAt: new Date().toISOString(),
+                finalBalance: monthBalance,
+                accumulatedAfter: accumulatedBalance,
+                autoClosed: false
+            };
+
+            localStorage.setItem('porquinho_closed_months', JSON.stringify(closedMonths));
+            localStorage.setItem('porquinho_accumulated_balance', accumulatedBalance);
+
+            return {
+                success: true,
+                monthBalance,
+                accumulatedBalance
+            };
+        }
+
+        function processMessage(text) {
+            const lowerText = text.toLowerCase().trim();
+            
+            const monthYear = parseMonthYear(text);
+            if (monthYear) {
+                const summary = getMonthlySummary(monthYear.key);
+                if (summary.transactionCount === 0 && !closedMonths[monthYear.key]) {
+                    return {
+                        response: `📅 <strong>${monthYear.name}</strong><br><br>Não encontrei registros para este mês.<br><br>💡 Dica: Use "finalizar mês" no final de cada mês para manter o histórico organizado!`,
+                        type: 'warning'
+                    };
+                }
+                return {
+                    response: generateSummaryTable(monthYear.key, true),
+                    type: 'info'
+                };
+            }
+
+            if (lowerText.includes('finalizar') || lowerText.includes('fechar mês') || lowerText.includes('fechar mes')) {
+                if (closedMonths[currentMonthKey]) {
+                    return {
+                        response: `⚠️ <strong>O mês ${currentMonth} já está fechado!</strong><br><br>🔒 Você não pode adicionar mais transações a este mês.<br><br>💡 O próximo mês já está disponível automaticamente com o saldo acumulado.`,
+                        type: 'warning'
+                    };
+                }
+
+                const result = finalizeMonth();
+                if (result.success) {
+                    playSound('success');
+                    const sign = result.monthBalance >= 0 ? '+' : '';
+                    const color = result.monthBalance >= 0 ? '#00a884' : '#ff6b6b';
+                    
+                    return {
+                        response: `🎉 <strong>Mês Finalizado com Sucesso!</strong><br><br>
+                        📅 <strong>${currentMonth}</strong><br>
+                        💰 Resultado do mês: <span style="color: ${color}; font-weight: bold;">${sign}${formatCurrency(result.monthBalance)}</span><br>
+                        🏆 Saldo acumulado total: <span style="color: #ffd700; font-weight: bold;">${formatCurrency(result.accumulatedBalance)}</span><br><br>
+                        ✅ O mês foi fechado manualmente!<br>
+                        🔄 Você já pode começar a registrar gastos do próximo mês.<br><br>
+                        <em>💡 Lembre-se: Se você voltar em um novo mês, ele fecha automaticamente também!</em>`,
+                        type: 'success'
+                    };
+                }
+            }
+
+            if (lowerText.includes('informação') || lowerText.includes('resumo') || lowerText.includes('saldo') || lowerText.includes('extrato')) {
+                return {
+                    response: generateSummaryTable(currentMonthKey, false),
+                    type: 'info'
+                };
+            }
+
+            if (lowerText.includes('limpar') || lowerText.includes('apagar') || lowerText.includes('zerar')) {
+                if (lowerText.includes('tudo') || lowerText.includes('confirmar')) {
+                    transactions = [];
+                    closedMonths = {};
+                    accumulatedBalance = 0;
+                    lastAccessMonth = null;
+                    localStorage.removeItem('porquinho_transactions');
+                    localStorage.removeItem('porquinho_closed_months');
+                    localStorage.removeItem('porquinho_accumulated_balance');
+                    localStorage.removeItem('porquinho_last_access_month');
+                    return {
+                        response: '🗑️ <strong>Todos os dados foram apagados!</strong><br>Seu porquinho está zerado. 🐷',
+                        type: 'in'
+                    };
+                }
+                return {
+                    response: '⚠️ Tem certeza que quer apagar tudo?<br>Digite <strong>"limpar tudo"</strong> para confirmar.',
+                    type: 'warning'
+                };
+            }
+
+            if (lowerText.includes('ganhei') || lowerText.includes('recebi') || lowerText.includes('salário') || lowerText.includes('salario')) {
+                const value = extractValue(text);
+                if (value) {
+                    let description = 'Receita';
+                    const descMatch = text.match(/(?:ganhei|recebi|sal[áa]rio)\s+(?:r?\$?\s*)?(?:\d+[.,]?\d*)\s*(?:reais?)?\s*(.+)/i);
+                    if (descMatch) {
+                        description = descMatch[1].trim();
+                    } else if (lowerText.includes('salário') || lowerText.includes('salario')) {
+                        description = 'Salário';
+                    } else if (lowerText.includes('freela')) {
+                        description = 'Freelance';
+                    }
+
+                    const result = saveTransaction('income', description, value);
+                    if (result.error === 'month_closed') {
+                        return {
+                            response: `🔒 <strong>Não é possível adicionar!</strong><br><br>O mês ${currentMonth} já está fechado.<br><br>💡 Use "informação" para ver seu saldo atual ou consulte outro mês digitando "mês ano" (ex: "janeiro 2026").`,
+                            type: 'warning'
+                        };
+                    }
+
+                    playSound('coin');
+                    const summary = getMonthlySummary(currentMonthKey);
+                    
+                    return {
+                        response: `✅ <strong>Receita registrada!</strong><br><br>💰 <span class="positive">+ ${formatCurrency(value)}</span><br>📝 ${description}<br><br>💵 Saldo acumulado: <span class="gold">${formatCurrency(summary.accumulatedBalance)}</span><br><br>Seu porquinho está mais gordinho! ${customSettings.avatar || '🐷'}💚`,
+                        type: 'in'
+                    };
+                }
+            }
+
+            if (lowerText.includes('gastei') || lowerText.includes('paguei') || lowerText.includes('comprei')) {
+                const value = extractValue(text);
+                if (value) {
+                    let description = 'Despesa';
+                    const descMatch = text.match(/(?:gastei|paguei|comprei)\s+(?:r?\$?\s*)?(?:\d+[.,]?\d*)\s*(?:reais?)?\s*(?:em|de|na|no)?\s*(.+)/i);
+                    if (descMatch) {
+                        description = descMatch[1].trim();
+                    }
+
+                    const result = saveTransaction('expense', description, value);
+                    if (result.error === 'month_closed') {
+                        return {
+                            response: `🔒 <strong>Não é possível adicionar!</strong><br><br>O mês ${currentMonth} já está fechado.<br><br>💡 Use "informação" para ver seu saldo atual ou consulte outro mês digitando "mês ano" (ex: "janeiro 2026").`,
+                            type: 'warning'
+                        };
+                    }
+
+                    playSound('coin');
+                    const summary = getMonthlySummary(currentMonthKey);
+                    
+                    let warning = '';
+                    if (summary.monthBalance < 0) {
+                        warning = '<br><br>⚠️ <strong>Atenção:</strong> Você está no vermelho neste mês!';
+                    } else if (summary.monthBalance < 100) {
+                        warning = '<br><br>⚠️ <strong>Cuidado:</strong> Saldo do mês está baixo!';
+                    }
+
+                    return {
+                        response: `✅ <strong>Gasto registrado!</strong><br><br>💸 <span class="negative">- ${formatCurrency(value)}</span><br>📝 ${description}<br>💵 Saldo acumulado: <span class="gold">${formatCurrency(summary.accumulatedBalance)}</span>${warning}`,
+                        type: 'in'
+                    };
+                }
+            }
+
+            if (lowerText.includes('ajuda') || lowerText.includes('help') || lowerText.includes('como')) {
+                return {
+                    response: `🤖 <strong>Como usar o Porquinho.AI:</strong><br><br>
+                    💬 <strong>Registros:</strong><br>
+                    • "Gastei 50 em almoço"<br>
+                    • "Paguei 200 conta de luz"<br>
+                    • "Ganhei 3000 de salário"<br><br>
+                    📊 <strong>Comandos:</strong><br>
+                    • "informação" - Ver saldo atual<br>
+                    • "finalizar mês" - Fecha o mês manualmente<br>
+                    • "janeiro 2026" - Ver histórico de qualquer mês<br>
+                    • "limpar tudo" - Apagar dados<br><br>
+                    🎨 <strong>Personalização:</strong><br>
+                    Clique na foto ou no ícone ⚙️ para mudar o avatar e fundo!<br><br>
+                    ✨ <strong>Automático:</strong><br>
+                    Quando você voltar em um novo mês, ele fecha automaticamente!<br><br>
+                    🏆 <strong>O saldo acumulado continua crescendo mês a mês!`,
+                    type: 'in'
+                };
+            }
+
+            return {
+                response: `🤔 Não entendi bem...<br><br>Tente escrever assim:<br>• "gastei 30 em café"<br>• "ganhei 500 de bônus"<br>• "finalizar mês"<br>• "março 2026" (ver histórico)<br><br>Ou digite "ajuda" para ver todas as opções!`,
+                type: 'in'
+            };
+        }
+
+        function sendMessage() {
+            const text = messageInput.value.trim();
+            if (!text) return;
+
+            const monthYear = parseMonthYear(text);
+            
+            // CORRIGIDO: Não mostrar URL da imagem no chat
+            let displayText;
+            if (monthYear) {
+                displayText = `📅 ${monthYear.name}`;
+            } else {
+                displayText = text;
+            }
+
+            addMessage(displayText, 'out');
+            playSound('send');
+            messageInput.value = '';
+
+            showTyping();
+
+            setTimeout(() => {
+                hideTyping();
+                const result = processMessage(text);
+                
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${result.type}`;
+                messageDiv.innerHTML = result.response + `<div class="message-time">${getCurrentTime()}</div>`;
+                messageDiv.style.animation = 'slideIn 0.5s ease-out';
+                chatContainer.appendChild(messageDiv);
+                
+                playSound('receive');
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+                
+                updateMonthDisplay();
+            }, 1000 + Math.random() * 500);
+        }
+
+        // Inicialização
+        messageInput.focus();
+        updateMonthDisplay();
+        applySettings(); // Aplica configurações salvas
+        
+        checkAutoMonthTransition();
+        
+        if (transactions.length > 0 && (!lastAccessMonth || lastAccessMonth === currentMonthKey)) {
+            setTimeout(() => {
+                const summary = getMonthlySummary(currentMonthKey);
+                const isClosed = closedMonths[currentMonthKey] ? 'fechado' : 'em andamento';
+                addMessage(`🔄 <strong>Bem-vindo de volta!</strong><br>Mês atual: ${currentMonth} (${isClosed})<br>💰 Saldo acumulado: ${formatCurrency(summary.accumulatedBalance)}`, 'in');
+            }, 500);
+        }
+    </script>
+</body>
+</html>'''
+
+ 
